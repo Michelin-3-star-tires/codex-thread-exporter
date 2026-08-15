@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import json
 import sqlite3
+from dataclasses import fields
 from pathlib import Path
 
 from .models import MessageRecord, ThreadRecord, Transcript
@@ -17,7 +18,11 @@ def _connect(db_path: str | Path) -> sqlite3.Connection:
 
 
 def _row_to_thread(row: sqlite3.Row) -> ThreadRecord:
-    return ThreadRecord(**dict(row))
+    values = dict(row)
+    model_fields = {field.name for field in fields(ThreadRecord)}
+    return ThreadRecord(
+        **{key: value for key, value in values.items() if key in model_fields}
+    )
 
 
 def search_threads(

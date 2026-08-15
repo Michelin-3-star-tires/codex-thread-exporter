@@ -150,6 +150,20 @@ def test_search_and_load(tmp_path: Path) -> None:
     assert transcript.messages[1].text == "收到"
 
 
+def test_search_ignores_newer_unknown_thread_columns(tmp_path: Path) -> None:
+    db_path = _build_db(tmp_path)
+    with sqlite3.connect(db_path) as conn:
+        conn.execute("ALTER TABLE threads ADD COLUMN created_at_ms INTEGER")
+        conn.execute(
+            "UPDATE threads SET created_at_ms = ? WHERE id = ?",
+            (1775009031000, "thread-001"),
+        )
+
+    matches = search_threads(db_path, "你", "first_user_message")
+
+    assert [thread.id for thread in matches] == ["thread-001"]
+
+
 def test_render_and_export(tmp_path: Path) -> None:
     db_path = _build_db(tmp_path)
     thread = load_thread(db_path, "thread-001")
